@@ -1,32 +1,35 @@
 # ----------------------------------------------------------------------
-# PI-HOLE/UNBOUND SENSITIVE FILES AND DOCKER EXCLUSIONS
+# PI-HOLE/UNBOUND DEPLOYMENT EXCLUSIONS
 # ----------------------------------------------------------------------
 
-# 1. ENVIRONMENT/SECRETS (MUST BE EXCLUDED)
-# The .env file contains passwords, Macvlan IP, and sensitive subnet info.
+# 1. SECRETS AND SENSITIVE CONFIGURATION (MUST BE EXCLUDED)
+# Contains passwords, Macvlan IPs, and private network settings.
 .env
 
-# 2. BACKUPS (Should not be in Git)
+# 2. RUNTIME LOGS, CACHE, AND BACKUPS
 # Exclude the backups folder created by the backup script.
 backups/
 
-# 3. LOGS AND CACHE
-# Exclude container logs and Unbound's runtime cache.
+# Exclude all container logs and FTL database logs/sessions.
 var-log/
-unbound-cache/
 
-# 4. OPERATING SYSTEM / EDITOR FILES
+# Exclude Unbound's runtime cache and logs.
+unbound-cache/
+unbound-cache/*
+
+# 3. CRUCIAL PI-HOLE FTL DATABASE ARTIFACTS
+# These files change constantly while Pi-hole is running and MUST be ignored
+# to keep the repository clean.
+etc-pihole/*.db-shm
+etc-pihole/*.db-wal
+etc-pihole/pihole-FTL.db
+
+# 4. TEMPORARY FILES AND OS/GIT ARTIFACTS
+# General exclusions for editors and operating systems
 *~
 *.swp
 .DS_Store
 
-# 5. DOCKER ARTIFACTS
-# Although typically minimal, exclude potential Docker metadata/bind mounts.
-# We explicitly include etc-pihole/ and etc-dnsmasq.d/
-# but ensure no other dynamic Docker files creep in.
-**/docker-compose.override.yml
-.vscode/
-
-# ----------------------------------------------------------------------
-# END EXCLUSIONS
-# ----------------------------------------------------------------------
+# 5. DOCKER OVERRIDES
+# Exclude any local Docker override files
+docker-compose.override.yml

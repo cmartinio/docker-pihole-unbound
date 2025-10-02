@@ -1,0 +1,32 @@
+# ----------------------------------------------------------------------
+# PI-HOLE/UNBOUND SENSITIVE FILES AND DOCKER EXCLUSIONS
+# ----------------------------------------------------------------------
+
+# 1. ENVIRONMENT/SECRETS (MUST BE EXCLUDED)
+# The .env file contains passwords, Macvlan IP, and sensitive subnet info.
+.env
+
+# 2. BACKUPS (Should not be in Git)
+# Exclude the backups folder created by the backup script.
+backups/
+
+# 3. LOGS AND CACHE
+# Exclude container logs and Unbound's runtime cache.
+var-log/
+unbound-cache/
+
+# 4. OPERATING SYSTEM / EDITOR FILES
+*~
+*.swp
+.DS_Store
+
+# 5. DOCKER ARTIFACTS
+# Although typically minimal, exclude potential Docker metadata/bind mounts.
+# We explicitly include etc-pihole/ and etc-dnsmasq.d/
+# but ensure no other dynamic Docker files creep in.
+**/docker-compose.override.yml
+.vscode/
+
+# ----------------------------------------------------------------------
+# END EXCLUSIONS
+# ----------------------------------------------------------------------

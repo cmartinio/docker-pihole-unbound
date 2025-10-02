@@ -1,0 +1,91 @@
+services:
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    
+    # DNS Port 53 is now implicitly available via Macvlan, so we only map the web UI.
+    ports:
+      - "80:80/tcp"
+
+    hostname: pihole
+    domainname: local
+
+    networks:
+      # 1. Macvlan: Connects to your main 192.168.1.x LAN
+      pihole_macvlan:
+        ipv4_address: ${PIHOLE_MACVLAN_IP}
+      # 2. Bridge: Connects internally to Unbound (172.20.0.x)
+      pihole_unbound_bridge:
+
+    environment:
+      TZ: ${TZ}
+      WEBPASSWORD: ${WEBPASSWORD}
+      # Pi-hole sends all DNS traffic to Unbound over the internal bridge
+      PIHOLE_DNS_: "${UNBOUND_IP}#5335" 
+      DNS_FQDN_REQUIRED: "true"
+      DNS_BOGUS_PRIV: "true"
+      REV_SERVER: "false"
+      TEMPERATUREUNIT: "c"
+      VIRTUAL_HOST: "${PIHOLE_MACVLAN_IP}"
+      FTLCONF_LOCAL_IPV4: ${PIHOLE_MACVLAN_IP} 
+      DNSMASQ_LISTENING: "all"
+      WEBTHEME: "default-dark"
+      MAC_ADDRESS: "02:42:AC:11:00:02"
+
+    volumes:
+      - './etc-pihole:/etc/pihole'
+      - './etc-dnsmasq.d:/etc/dnsmasq.d'
+      - './var-log:/var/log'
+      - '/etc/localtime:/etc/localtime:ro'
+
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/admin/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+    dns:
+      - 127.0.0.1 
+
+  unbound:
+    image: mvance/unbound:latest
+    container_name: unbound
+    hostname: unbound
+
+    networks:
+      pihole_unbound_bridge:
+        ipv4_address: ${UNBOUND_IP} 
+
+    volumes:
+      - './unbound.conf:/opt/unbound/etc/unbound/unbound.conf:ro'
+      - './unbound-cache:/opt/unbound/etc/unbound/cache'
+
+    restart: unless-stopped
+
+    cap_add:
+      - NET_ADMIN
+      
+# --- NETWORKS SECTION ---
+networks:
+  # 1. Macvlan network (for Pi-hole to talk to clients on your main LAN)
+  pihole_macvlan:
+    driver: macvlan
+    driver_opts:
+      parent: ${MACVLAN_PARENT_IFACE} 
+    ipam:
+      config:
+        - subnet: ${MACVLAN_SUBNET} 
+          gateway: ${MACVLAN_GATEWAY} 
+
+  # 2. Bridge network (for Pi-hole to talk to Unbound internally)
+  pihole_unbound_bridge:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${SUBNET}
